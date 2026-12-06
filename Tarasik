@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0077FF" />
+  <title>Тарас</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #FFFFFF;
+      --bg-surface: #F8FAFC;
+      --bg-input: #F1F5F9;
+      --bg-bar: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --border-line: #E2E8F0;
+      --accent: #0077FF;
+      --bubble-me: #0077FF;
+      --bubble-me-text: #FFFFFF;
+    }
+
+    .dark {
+      --bg-app: #0B0F19;
+      --bg-surface: #111827;
+      --bg-input: #1E293B;
+      --bg-bar: #111827;
+      --text-main: #F8FAFC;
+      --text-muted: #94A3B8;
+      --border-line: #1E293B;
+      --accent: #3B82F6;
+      --bubble-me: #2563EB;
+      --bubble-me-text: #FFFFFF;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      user-select: none;
+    }
+
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  </style>
+</head>
+<body class="flex flex-col h-full w-full">
+
+  <!-- ОСНОВНОЙ КОНТЕЙНЕР ЭКРАНА -->
+  <div id="app" class="flex-1 flex flex-col h-full w-full relative overflow-hidden"></div>
+
+  <script>
+    const state = {
+      tab: 'chat',       // chat | settings
+      dark: false,
+      user: {
+        name: 'Тарас',
+        phone: '+380 00 000 00 00',
+        username: '@taras_app'
+      },
+      prefs: {
+        sound: true,
+        vibration: true,
+        enterToSend: true
+      },
+      messages: [] // Пустой список сообщений — без автоответов и шаблонных диалогов
+    };
+
+    function render() {
+      const root = document.getElementById('app');
+      if (state.tab === 'chat') {
+        root.innerHTML = renderChatScreen();
+      } else {
+        root.innerHTML = renderSettingsScreen();
+      }
+      lucide.createIcons();
+      const box = document.getElementById('chat-scroll');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+
+    function renderChatScreen() {
+      return `
+        <!-- Верхняя панель телефона -->
+        <header class="safe-top shrink-0 border-b z-10" style="background-color: var(--bg-bar); border-color: var(--border-line);">
+          <div class="h-14 px-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0066FF] to-[#38BDF8] flex items-center justify-center text-white shadow-xs">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path d="M5 6.5H19M12 6.5V18.5" stroke="white" stroke-width="2.8" stroke-linecap="round"/>
+                  <circle cx="17.5" cy="16.5" r="2.5" fill="#BAE6FD"/>
+                </svg>
+              </div>
+              <div>
+                <div class="font-bold text-[15px] leading-tight">Тарас</div>
+                <div class="text-[11px]" style="color: var(--text-muted);">пустой чат</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1">
+              ${state.messages.length > 0 ? `
+                <button onclick="clearChat()" class="w-9 h-9 rounded-full flex items-center justify-center active:bg-black/5 dark:active:bg-white/10" title="Очистить">
+                  <i data-lucide="trash-2" class="w-4 h-4 text-rose-500"></i>
+                </button>
+              ` : ''}
+              <button onclick="switchTab('settings')" class="w-9 h-9 rounded-full flex items-center justify-center active:bg-black/5 dark:active:bg-white/10" title="Настройки">
+                <i data-lucide="settings" class="w-5 h-5" style="color: var(--text-muted);"></i>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Область сообщений (по умолчанию пустая) -->
+        <main id="chat-scroll" class="flex-1 overflow-y-auto px-4 py-4 flex flex-col" style="background-color: var(--bg-surface);">
+          ${state.messages.length === 0 ? `
+            <div class="m-auto flex flex-col items-center text-center px-6 py-10">
+              <div class="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 border"
+                   style="background-color: var(--bg-bar); border-color: var(--border-line);">
+                <i data-lucide="message-square" class="w-6 h-6 text-[#0077FF]"></i>
+              </div>
+              <p class="text-sm font-semibold">Чат пуст</p>
+              <p class="text-xs mt-1" style="color: var(--text-muted);">Напишите первое сообщение ниже</p>
+            </div>
+          ` : `
+            <div class="space-y-2.5 mt-auto">
+              ${state.messages.map(m => `
+                <div class="flex justify-end">
+                  <div class="max-w-[80%] px-3.5 py-2 rounded-2xl rounded-br-sm text-sm shadow-xs"
+                       style="background-color: var(--bubble-me); color: var(--bubble-me-text);">
+                    <div class="break-words leading-snug">${escapeHtml(m.text)}</div>
+                    <div class="text-[10px] text-right mt-1 opacity-75">${m.time}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </main>
+
+        <!-- Нижнее поле ввода -->
+        <footer class="safe-bottom shrink-0 border-t" style="background-color: var(--bg-bar); border-color: var(--border-line);">
+          <form onsubmit="sendMsg(event)" class="p-2.5 flex items-center gap-2">
+            <input id="msg-input" type="text" autocomplete="off" placeholder="Сообщение..."
+                   class="flex-1 h-11 px-4 rounded-full text-sm outline-none"
+                   style="background-color: var(--bg-input); color: var(--text-main);" />
+            <button type="submit" class="w-11 h-11 rounded-full bg-[#0077FF] active:scale-95 text-white flex items-center justify-center shrink-0 transition-transform">
+              <i data-lucide="send" class="w-5 h-5"></i>
+            </button>
+          </form>
+        </footer>
+      `;
+    }
+
+    function renderSettingsScreen() {
+      return `
+        <!-- Шапка настроек -->
+        <header class="safe-top shrink-0 border-b z-10" style="background-color: var(--bg-bar); border-color: var(--border-line);">
+          <div class="h-14 px-3 flex items-center justify-between">
+            <button onclick="switchTab('chat')" class="flex items-center gap-1.5 px-2 py-1.5 rounded-xl active:bg-black/5 dark:active:bg-white/10">
+              <i data-lucide="chevron-left" class="w-5 h-5 text-[#0077FF]"></i>
+              <span class="text-sm font-semibold text-[#0077FF]">Чат</span>
+            </button>
+            <span class="font-bold text-[15px]">Настройки</span>
+            <div class="w-14"></div>
+          </div>
+        </header>
+
+        <!-- Список настроек -->
+        <main class="safe-bottom flex-1 overflow-y-auto p-4 space-y-4" style="background-color: var(--bg-surface);">
+          <!-- Профиль -->
+          <div class="p-4 rounded-2xl border flex items-center gap-3.5" style="background-color: var(--bg-bar); border-color: var(--border-line);">
+            <div class="w-12 h-12 rounded-full bg-[#0077FF] text-white font-bold flex items-center justify-center text-base shrink-0">
+              Т
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-sm truncate">${escapeHtml(state.user.name)}</div>
+              <div class="text-xs truncate" style="color: var(--text-muted);">${escapeHtml(state.user.username)}</div>
+            </div>
+          </div>
+
+          <!-- Параметры -->
+          <div class="rounded-2xl border divide-y overflow-hidden" style="background-color: var(--bg-bar); border-color: var(--border-line); --tw-divide-opacity: 1; border-color: var(--border-line);">
+            <div class="p-3.5 flex items-center justify-between">
+              <span class="text-sm font-medium">Тёмная тема</span>
+              <button onclick="toggleDark()" class="w-11 h-6 rounded-full p-0.5 transition-colors ${state.dark ? 'bg-[#0077FF]' : 'bg-slate-300 dark:bg-slate-700'}">
+                <div class="w-5 h-5 rounded-full bg-white transition-transform ${state.dark ? 'translate-x-5' : 'translate-x-0'}"></div>
+              </button>
+            </div>
+
+            ${toggleRow('Звук сообщений', 'sound')}
+            ${toggleRow('Вибрация', 'vibration')}
+            ${toggleRow('Отправка по Enter', 'enterToSend')}
+          </div>
+
+          <div class="text-center text-xs pt-2" style="color: var(--text-muted);">
+            Тарас • Мобильная сборка
+          </div>
+        </main>
+      `;
+    }
+
+    function toggleRow(label, key) {
+      const on = state.prefs[key];
+      return `
+        <div class="p-3.5 flex items-center justify-between">
+          <span class="text-sm font-medium">${label}</span>
+          <button onclick="togglePref('${key}')" class="w-11 h-6 rounded-full p-0.5 transition-colors ${on ? 'bg-[#0077FF]' : 'bg-slate-300 dark:bg-slate-700'}">
+            <div class="w-5 h-5 rounded-full bg-white transition-transform ${on ? 'translate-x-5' : 'translate-x-0'}"></div>
+          </button>
+        </div>
+      `;
+    }
+
+    function switchTab(t) {
+      state.tab = t;
+      render();
+    }
+
+    function toggleDark() {
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle('dark', state.dark);
+      render();
+    }
+
+    function togglePref(key) {
+      state.prefs[key] = !state.prefs[key];
+      render();
+    }
+
+    function sendMsg(e) {
+      e.preventDefault();
+      const input = document.getElementById('msg-input');
+      const val = input.value.trim();
+      if (!val) return;
+
+      const now = new Date();
+      const time = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+      state.messages.push({ text: val, time });
+      if (state.prefs.vibration && navigator.vibrate) {
+        navigator.vibrate(15);
+      }
+      render();
+      document.getElementById('msg-input')?.focus();
+    }
+
+    function clearChat() {
+      state.messages = [];
+      render();
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    render();
+  </script>
+</body>
+</html>
