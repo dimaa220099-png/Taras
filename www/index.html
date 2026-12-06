@@ -1,150 +1,353 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Тарас</title>
-  <style>
-    :root {
-      --bg: #f5f1e8;
-      --panel: #ffffff;
-      --ink: #1b2a41;
-      --muted: #7a8394;
-      --mine: #2b59c3;
-      --accent: #f2b705;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #121a28;
-        --panel: #1a2538;
-        --ink: #eef1f6;
-        --muted: #8c97ab;
-      }
-    }
-    * { box-sizing: border-box; }
-    html, body { height: 100%; margin: 0; }
-    body {
-      font-family: system-ui, -apple-system, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 14px;
-      background: var(--panel);
-      border-bottom: 3px solid var(--accent);
-      font-size: 20px;
-      font-weight: 700;
-    }
-    #messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .empty { margin: auto; color: var(--muted); text-align: center; }
-    .msg {
-      max-width: 78%;
-      align-self: flex-end;
-      padding: 8px 12px;
-      border-radius: 14px;
-      background: var(--mine);
-      color: #fff;
-      overflow-wrap: anywhere;
-    }
-    .time { font-size: 11px; opacity: 0.65; margin-left: 8px; }
-    form {
-      display: flex;
-      gap: 8px;
-      padding: 10px 10px calc(10px + env(safe-area-inset-bottom, 0px));
-      background: var(--panel);
-    }
-    input {
-      flex: 1;
-      font-size: 16px;
-      padding: 12px 14px;
-      border: 1px solid var(--muted);
-      border-radius: 22px;
-      background: var(--bg);
-      color: var(--ink);
-      outline: none;
-    }
-    input:focus-visible { border-color: var(--mine); }
-    button {
-      font-size: 16px;
-      padding: 0 20px;
-      border: 0;
-      border-radius: 22px;
-      background: var(--accent);
-      color: #1b2a41;
-      font-weight: 700;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Тарас</title>
+<style>
+:root{--bg:#f5f1e8;--panel:#fff;--ink:#1b2a41;--muted:#7a8394;--line:#d9d3c4;--mine:#2b59c3;--accent:#f2b705;--fs:16px}
+:root.dark{--bg:#121a28;--panel:#1a2538;--ink:#eef1f6;--muted:#8c97ab;--line:#2a3750}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 12px;background:var(--panel);border-bottom:3px solid var(--accent)}
+header h1{flex:1;margin:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ghost{background:none;border:0;padding:4px 8px;font-size:22px}
+#del{font-size:14px;color:var(--muted)}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+main>section,#list-view,#chat-view{flex:1;min-height:0;display:flex;flex-direction:column}
+#list-view{overflow-y:auto}
+#hello{padding:14px 18px 0;color:var(--muted)}
+#hello:empty{display:none}
+#new-form,#form{display:flex;gap:8px;padding:10px}
+#form{background:var(--panel)}
+input[type=text]{flex:1;min-width:0;font-size:16px;padding:12px 14px;border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink);outline:none}
+input[type=text]:focus-visible{border-color:var(--mine)}
+.send{border:0;border-radius:22px;padding:0 18px;background:var(--accent);color:#1b2a41;font-weight:700}
+#emoji-btn{width:44px;border:1px solid var(--line);border-radius:50%;background:none;font-size:22px;padding:0}
+.item{display:block;width:100%;text-align:left;background:var(--panel);border:0;border-bottom:1px solid var(--line);padding:14px 18px}
+.item .name{font-weight:700}
+.item .prev{color:var(--muted);font-size:14px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#messages{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;align-self:flex-end;padding:8px 12px;border-radius:14px;background:var(--mine);color:#fff;font-size:var(--fs);overflow-wrap:anywhere}
+.time{font-size:11px;opacity:.65;margin-left:8px}
+.empty{margin:auto;color:var(--muted);text-align:center}
+#emoji{display:grid;grid-template-columns:repeat(8,1fr);max-height:168px;overflow-y:auto;background:var(--panel);border-top:1px solid var(--line);padding:6px}
+#emoji button{background:none;border:0;font-size:24px;padding:6px 0}
+.set{padding:16px;overflow-y:auto}
+.set input[type=text]{width:100%}
+.lbl{margin:18px 0 8px;color:var(--muted);font-size:14px}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;padding:10px 4px;background:var(--panel);border:0}
+.seg button.on{background:var(--mine);color:#fff}
+.colors{display:flex;gap:14px}
+.colors button{width:40px;height:40px;border-radius:50%;border:3px solid transparent}
+.colors button.on{border-color:var(--ink)}
+.danger{margin-top:28px;width:100%;padding:12px;border:1px solid #c0392b;border-radius:12px;background:none;color:#c0392b}
+nav{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;padding:12px 0;background:none;border:0;color:var(--muted);font-size:14px}
+nav button.on{color:var(--mine);font-weight:700}
+</style>
 </head>
 <body>
-  <header>Тарас</header>
-  <div id="messages"></div>
-  <form id="form">
-    <input id="input" type="text" placeholder="Сообщение" autocomplete="off">
-    <button type="submit">Отправить</button>
-  </form>
+<header>
+  <button id="back" class="ghost" hidden aria-label="Назад">←</button>
+  <h1 id="title">Тарас</h1>
+  <button id="del" class="ghost" hidden>Удалить чат</button>
+</header>
+<main>
+  <section id="tab-chats">
+    <div id="list-view">
+      <div id="hello"></div>
+      <form id="new-form">
+        <input id="new-name" type="text" maxlength="30" placeholder="Название нового чата" autocomplete="off">
+        <button class="send" type="submit">Создать</button>
+      </form>
+      <div id="chat-list"></div>
+    </div>
+    <div id="chat-view" hidden>
+      <div id="messages"></div>
+      <div id="emoji" hidden></div>
+      <form id="form">
+        <button id="emoji-btn" type="button" aria-label="Эмодзи">😊</button>
+        <input id="input" type="text" placeholder="Сообщение" autocomplete="off">
+        <button class="send" type="submit">Отправить</button>
+      </form>
+    </div>
+  </section>
+  <section id="tab-settings" hidden>
+    <div class="set">
+      <div class="lbl" style="margin-top:0">Ваше имя</div>
+      <input id="s-name" type="text" maxlength="20" placeholder="Как к вам обращаться" autocomplete="off">
+      <div class="lbl">Тема</div>
+      <div class="seg" id="s-theme">
+        <button data-v="auto">Авто</button>
+        <button data-v="light">Светлая</button>
+        <button data-v="dark">Тёмная</button>
+      </div>
+      <div class="lbl">Размер текста</div>
+      <div class="seg" id="s-size">
+        <button data-v="s">Мелкий</button>
+        <button data-v="m">Средний</button>
+        <button data-v="l">Крупный</button>
+      </div>
+      <div class="lbl">Цвет сообщений</div>
+      <div class="colors" id="s-color">
+        <button data-v="#2b59c3" style="background:#2b59c3" aria-label="Синий"></button>
+        <button data-v="#1f8a70" style="background:#1f8a70" aria-label="Зелёный"></button>
+        <button data-v="#c2410c" style="background:#c2410c" aria-label="Оранжевый"></button>
+        <button data-v="#7c3aed" style="background:#7c3aed" aria-label="Фиолетовый"></button>
+      </div>
+      <button id="s-clear" class="danger">Удалить все данные</button>
+    </div>
+  </section>
+</main>
+<nav>
+  <button id="nav-chats" class="on">💬 Чаты</button>
+  <button id="nav-settings">⚙️ Настройки</button>
+</nav>
 
-  <script>
-    var box = document.getElementById("messages");
-    var form = document.getElementById("form");
-    var input = document.getElementById("input");
-    var KEY = "taras-messages";
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var KEY = "taras-data-v2", OLD = "taras-messages";
+var EMOJI = ["😀","😁","😂","🤣","😊","😍","😘","😎","🤔","😅","😭","😡","👍","👎","👏","🙏","💪","🔥","🎉","🎁","🌹","🌙","⭐","🍕","☕","🎵","📷","🚀","😴","🤝","👀","🙌","😉","🥳","😢","🤗","😇","🙄","💯","🤯","😱","🥰","😋","🤪","😬","🙈","🐱","🐶","💙","💛"];
 
-    // Сообщения хранятся на самом телефоне
-    function load() {
-      try { return JSON.parse(localStorage.getItem(KEY)) || []; }
-      catch (e) { return []; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+function defaults() {
+  return {
+    chats: [{ id: "fav", name: "Избранное", messages: [] }],
+    s: { name: "", theme: "auto", size: "m", color: "#2b59c3" }
+  };
+}
+
+function load() {
+  var d = null, def = defaults();
+  try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) { d = null; }
+  if (!d || !d.chats || !d.chats.length) {
+    d = def;
+    try {
+      var old = JSON.parse(localStorage.getItem(OLD));
+      if (old && old.length) d.chats[0].messages = old;
+    } catch (e) {}
+  }
+  d.s = d.s || {};
+  for (var k in def.s) { if (d.s[k] === undefined) d.s[k] = def.s[k]; }
+  return d;
+}
+
+var data = load(), cur = null, tab = "chats", delArmed = false;
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+}
+
+function chatById(id) {
+  return data.chats.filter(function (c) { return c.id === id; })[0];
+}
+
+function fmt(t) {
+  return new Date(t).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+}
+
+function applySettings() {
+  var s = data.s;
+  var dark = s.theme === "dark" ||
+    (s.theme === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  var root = document.documentElement;
+  root.classList.toggle("dark", dark);
+  root.style.setProperty("--mine", s.color);
+  root.style.setProperty("--fs", { s: "14px", m: "16px", l: "19px" }[s.size] || "16px");
+}
+
+function renderList() {
+  var box = $("chat-list");
+  box.innerHTML = "";
+  $("hello").textContent = data.s.name ? "Привет, " + data.s.name + "!" : "";
+  data.chats.forEach(function (c) {
+    var b = document.createElement("button");
+    b.className = "item";
+    var n = document.createElement("div");
+    n.className = "name";
+    n.textContent = c.name;
+    var last = c.messages[c.messages.length - 1];
+    var p = document.createElement("div");
+    p.className = "prev";
+    p.textContent = last ? last.text : "Нет сообщений";
+    b.appendChild(n);
+    b.appendChild(p);
+    b.onclick = function () { cur = c.id; show(); };
+    box.appendChild(b);
+  });
+}
+
+function renderChat() {
+  var box = $("messages");
+  var c = chatById(cur);
+  box.innerHTML = "";
+  if (!c || !c.messages.length) {
+    var e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = "Пока пусто. Напишите первое сообщение.";
+    box.appendChild(e);
+    return;
+  }
+  c.messages.forEach(function (m) {
+    var el = document.createElement("div");
+    el.className = "msg";
+    var body = document.createElement("span");
+    body.textContent = m.text;
+    var time = document.createElement("span");
+    time.className = "time";
+    time.textContent = fmt(m.time);
+    el.appendChild(body);
+    el.appendChild(time);
+    box.appendChild(el);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderSettings() {
+  $("s-name").value = data.s.name;
+  [["s-theme", "theme"], ["s-size", "size"], ["s-color", "color"]].forEach(function (p) {
+    var bs = $(p[0]).children;
+    for (var i = 0; i < bs.length; i++) {
+      bs[i].classList.toggle("on", bs[i].getAttribute("data-v") === data.s[p[1]]);
     }
-    function save(list) {
-      try { localStorage.setItem(KEY, JSON.stringify(list.slice(-200))); }
-      catch (e) {}
-    }
+  });
+}
 
-    function render() {
-      var list = load();
-      box.innerHTML = "";
-      if (!list.length) {
-        var empty = document.createElement("div");
-        empty.className = "empty";
-        empty.textContent = "Пока пусто. Напишите первое сообщение.";
-        box.appendChild(empty);
-        return;
-      }
-      list.forEach(function (m) {
-        var el = document.createElement("div");
-        el.className = "msg";
-        var body = document.createElement("span");
-        body.textContent = m.text;
-        var time = document.createElement("span");
-        time.className = "time";
-        time.textContent = new Date(m.time).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-        el.appendChild(body);
-        el.appendChild(time);
-        box.appendChild(el);
-      });
-      box.scrollTop = box.scrollHeight;
-    }
+function show() {
+  var chat = (tab === "chats" && cur) ? chatById(cur) : null;
+  if (tab === "chats" && cur && !chat) cur = null;
+  delArmed = false;
+  $("del").textContent = "Удалить чат";
+  $("tab-chats").hidden = tab !== "chats";
+  $("tab-settings").hidden = tab !== "settings";
+  $("list-view").hidden = !!chat;
+  $("chat-view").hidden = !chat;
+  $("back").hidden = !chat;
+  $("del").hidden = !(chat && cur !== "fav");
+  $("emoji").hidden = true;
+  $("title").textContent = tab === "settings" ? "Настройки" : (chat ? chat.name : "Тарас");
+  $("nav-chats").classList.toggle("on", tab === "chats");
+  $("nav-settings").classList.toggle("on", tab === "settings");
+  if (tab === "settings") renderSettings();
+  else if (chat) renderChat();
+  else renderList();
+}
 
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var text = input.value.trim();
-      if (!text) return;
-      var list = load();
-      list.push({ text: text, time: Date.now() });
-      save(list);
-      input.value = "";
-      render();
-    });
+// Навигация
+$("nav-chats").onclick = function () {
+  if (tab === "chats") cur = null;
+  tab = "chats";
+  show();
+};
+$("nav-settings").onclick = function () { tab = "settings"; show(); };
+$("back").onclick = function () { cur = null; show(); };
 
-    render();
-  </script>
+// Новый чат
+$("new-form").onsubmit = function (e) {
+  e.preventDefault();
+  var v = $("new-name").value.trim().slice(0, 30);
+  if (!v) return;
+  var c = { id: uid(), name: v, messages: [] };
+  data.chats.unshift(c);
+  save();
+  $("new-name").value = "";
+  cur = c.id;
+  show();
+};
+
+// Удаление чата (два нажатия)
+$("del").onclick = function () {
+  var b = this;
+  if (!delArmed) {
+    delArmed = true;
+    b.textContent = "Точно удалить?";
+    setTimeout(function () { delArmed = false; b.textContent = "Удалить чат"; }, 3000);
+    return;
+  }
+  delArmed = false;
+  data.chats = data.chats.filter(function (c) { return c.id !== cur; });
+  cur = null;
+  save();
+  show();
+};
+
+// Отправка сообщения
+$("form").onsubmit = function (e) {
+  e.preventDefault();
+  var t = $("input").value.trim();
+  var c = chatById(cur);
+  if (!t || !c) return;
+  c.messages.push({ text: t.slice(0, 2000), time: Date.now() });
+  if (c.messages.length > 300) c.messages.shift();
+  save();
+  $("input").value = "";
+  $("emoji").hidden = true;
+  renderChat();
+};
+
+// Эмодзи
+EMOJI.forEach(function (em) {
+  var b = document.createElement("button");
+  b.type = "button";
+  b.textContent = em;
+  b.onclick = function () {
+    var i = $("input");
+    var a = i.selectionStart == null ? i.value.length : i.selectionStart;
+    var z = i.selectionEnd == null ? a : i.selectionEnd;
+    i.value = i.value.slice(0, a) + em + i.value.slice(z);
+    var p = a + em.length;
+    try { i.setSelectionRange(p, p); } catch (e) {}
+  };
+  $("emoji").appendChild(b);
+});
+$("emoji-btn").onclick = function () { $("emoji").hidden = !$("emoji").hidden; };
+
+// Настройки
+function seg(id, key) {
+  $(id).onclick = function (e) {
+    var v = e.target.getAttribute("data-v");
+    if (!v) return;
+    data.s[key] = v;
+    save();
+    applySettings();
+    renderSettings();
+  };
+}
+seg("s-theme", "theme");
+seg("s-size", "size");
+seg("s-color", "color");
+$("s-name").oninput = function () { data.s.name = this.value.slice(0, 20); save(); };
+
+var clearArmed = false;
+$("s-clear").onclick = function () {
+  var b = this;
+  if (!clearArmed) {
+    clearArmed = true;
+    b.textContent = "Нажмите ещё раз, чтобы удалить";
+    setTimeout(function () { clearArmed = false; b.textContent = "Удалить все данные"; }, 3000);
+    return;
+  }
+  clearArmed = false;
+  b.textContent = "Удалить все данные";
+  data = defaults();
+  cur = null;
+  save();
+  applySettings();
+  show();
+};
+
+try {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applySettings);
+} catch (e) {}
+
+applySettings();
+show();
+</script>
 </body>
 </html>
